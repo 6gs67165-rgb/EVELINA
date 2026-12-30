@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Для тебя</title>
+<meta name="claude:search" content="Открытка-сюрприз: по кнопке распускается объёмный розовый цветок из слов о любви, потом рассыпается в искры. Внизу окошко с бегущим кодом.">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:ui-monospace,Menlo,monospace}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+button{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 44px;border-radius:14px;border:1px solid #ff5fa2;background:#1b0a12;color:#fff;font:600 18px system-ui}
+#code{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:520px;margin:auto;background:#10141d;border-radius:12px;padding:10px 12px;color:#9fb4d8;font-size:11px;display:none}
+pre{margin:6px 0 0;height:5.6em;line-height:1.4;overflow:hidden}
+</style></head><body>
+<canvas id="c"></canvas><button id="b">открыть 🌸</button>
+<div id="code"><span style="color:#ff5f57">●</span> <span style="color:#febc2e">●</span> <span style="color:#28c840">●</span> bloom.py<pre id="p"></pre></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),WORD='Эвелина·Эва·прости·';
+let W,H,t0;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
+size();onresize=size;
+const pts=[];
+[[8,.36],[9,.48],[9,.6],[9,.72],[8,.86],[7,1]].forEach(([k,len],l)=>{
+ for(let i=0;i<k;i++)for(let a=0;a<12;a++)for(let b=0;b<12;b++){
+  const v=b/5.5-1,u=a/11*(1-.14*Math.abs(Math.sin(v*5+i*2)));
+  pts.push({l,u,v,len,phi:i/k*6.283+l*.7,n:pts.length,dx:Math.random()-.5,dy:Math.random()-.5,dz:Math.random()-.5});
+ }});
+const code=['NAME = "Эва"','def petal(layer, u, v, bloom):','    a = tilt + curl(layer, bloom) * u*u','    w = length * sin(pi*u) ** 0.7','    return rotate(phi, along(u, a), v*w)','def render(screen, t):','    bloom = ease(t / 5)','    for p in petals:','        screen.put(x, y, WORD[i], pink)','    screen.glow(radius=5)'];
+function frame(now){
+ const t=(now-t0)/1000%15;
+ let bl=Math.min(t/6,1);bl=bl*bl*(3-2*bl);
+ const out=Math.max(0,(t-12)/3),grow=.35+.65*bl;
+ x.fillStyle='#000';x.fillRect(0,0,W,H);
+ const S=Math.min(W*.43,H*.27)*grow,yaw=t*.3,tilt=.95;
+ const draw=pts.map(p=>{
+  const shut=(.5+p.l*.07)*(1.8-1.65*p.u),wide=(.25+p.l*.27)*(1.3-.4*p.u);
+  const ang=shut+(wide-shut)*bl;
+  const r=p.len*p.u*Math.sin(ang)+.04;
+  let y=p.len*p.u*Math.cos(ang)+.12*p.v*p.v*p.u-p.l*.03+.06*Math.sin(p.v*9+p.phi*3)*p.u*p.u*p.u;
+  const side=p.v*p.len*.6*Math.pow(Math.sin(Math.PI*(p.u*.68+.1)),.6);
+  const ph=p.phi+yaw;
+  let X=r*Math.cos(ph)-side*Math.sin(ph),Z=r*Math.sin(ph)+side*Math.cos(ph);
+  X+=p.dx*out*3;y+=p.dy*out*3;Z+=p.dz*out*3;
+  const Y=-y*Math.cos(tilt)+Z*Math.sin(tilt);
+  const depth=y*Math.sin(tilt)+Z*Math.cos(tilt);
+  return{p,X,Y:Y+.3,depth};
+ }).sort((a,b)=>a.depth-b.depth);
+ x.font=`bold ${Math.max(7,S/19)}px ui-monospace,monospace`;x.textAlign='center';
+ for(const q of draw){
+  const p=q.p,edge=p.u>.86||Math.abs(p.v)>.85;
+  const li=Math.max(18,Math.min(72,30+p.u*24+q.depth*18));
+  x.globalAlpha=(1-out)*Math.min(t*1.5,1);
+  x.fillStyle=edge&&p.l>1&&p.n%3?'#ffd9ea':`hsl(${332+p.l*2},90%,${li}%)`;
+  x.fillText(out>.3?'•':WORD[p.n%WORD.length],W/2+q.X*S,H*.38+q.Y*S);
+ }
+ x.globalAlpha=Math.max(0,Math.min((t-4)/2,1))*(1-out);
+ x.fillStyle='#ffd9ea';x.font=`600 ${Math.min(24,W/17)}px system-ui`;
+ x.fillText('Эва, прости меня',W/2,H*.66);x.fillText('Я скучаю 🌸',W/2,H*.66+32);
+ x.globalAlpha=1;
+ const k=Math.floor(t*2.2)%code.length;
+ document.getElementById('p').textContent=[0,1,2,3].map(i=>code[(k+i)%code.length]).join('\n');
+ requestAnimationFrame(frame);
+}
+document.getElementById('b').onclick=e=>{e.target.remove();document.getElementById('code').style.display='block';t0=performance.now();requestAnimationFrame(frame)};
+</script></body></html>
